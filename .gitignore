@@ -1,0 +1,20 @@
+# Python / Spark
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+spark-warehouse/
+derby.log
+metastore_db/
+
+# Datasets > 50 MB and downloaded archives (never commit large datasets)
+data/ml-1m/
+data/ml-25m/
+data/*.zip
+data/*.tar.gz
+
+# Secrets & environment
+.env
+*.pem
+*.key

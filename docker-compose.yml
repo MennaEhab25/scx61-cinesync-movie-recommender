@@ -1,0 +1,53 @@
+name: scx61-cinesync
+
+services:
+  spark-master:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    hostname: spark-master
+    container_name: cinesync-spark-master
+    networks:
+      - clusternet
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+    volumes:
+      - .:/app
+    environment:
+      - SPARK_MASTER_HOST=spark-master
+      - SPARK_MASTER_PORT=7077
+      - SPARK_MASTER_WEBUI_PORT=8080
+    command: >
+      bash -c "spark-class org.apache.spark.deploy.master.Master
+      --host spark-master --port 7077 --webui-port 8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080 >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  spark-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    networks:
+      - clusternet
+    depends_on:
+      spark-master:
+        condition: service_healthy
+    volumes:
+      - .:/app
+    environment:
+      - SPARK_WORKER_CORES=1
+      - SPARK_WORKER_MEMORY=1g
+    command: >
+      bash -c "spark-class org.apache.spark.deploy.worker.Worker
+      spark://spark-master:7077 --cores 1 --memory 1g"
+    deploy:
+      replicas: 2
+
+networks:
+  clusternet:
+    driver: bridge
