@@ -1,4 +1,4 @@
-.PHONY: up down run test bench
+.PHONY: up down run test bench web fault
 
 WORKERS ?= 2
 
@@ -17,3 +17,9 @@ test:
 
 bench:
 	bash benchmarks/run_benchmarks.sh
+
+web:
+	python3 web/server.py
+
+fault:
+	bash scripts/fault_injection_demo.sh

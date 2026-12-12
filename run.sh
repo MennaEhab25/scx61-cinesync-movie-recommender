@@ -21,8 +21,14 @@ case "$CMD" in
   bench)
     bash benchmarks/run_benchmarks.sh
     ;;
+  web)
+    python3 web/server.py
+    ;;
+  fault)
+    bash scripts/fault_injection_demo.sh
+    ;;
   *)
-    echo "Usage: $0 {up|down|run|test|bench}"
+    echo "Usage: $0 {up|down|run|test|bench|web|fault}"
     exit 1
     ;;
 esac
