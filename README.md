@@ -33,6 +33,7 @@ Intelligence (BFCAI), Benha University · Fall 2026
 | **Benchmark result** | RMSE **0.889161** on MovieLens 1M, identical across all 12 benchmark runs |
 | **Correctness** | Serial vs. Spark RMSE difference of **0.0038** on the sample dataset (tolerance: 0.05) — **PASS** |
 | **Extension** | Parallel `CrossValidator` hyperparameter tuning plus a popularity-based cold-start fallback |
+| **Live demo website** | Whole site runs live against the local cluster: live model training, live 1/2/4/6-worker runs, and a kill-a-worker fault-tolerance demo (`python3 web/server.py`) |
 
 > **Key finding:** On a single host, adding Docker workers did **not** speed up
 > training — one worker was fastest. All worker JVMs compete for the same
@@ -48,6 +49,9 @@ Intelligence (BFCAI), Benha University · Fall 2026
 | LinkedIn post | _To be added by 26 December_ |
 | Team contributions | [CONTRIBUTIONS.md](CONTRIBUTIONS.md) |
 | Failure log | [docs/FAILURE_LOG.md](docs/FAILURE_LOG.md) |
+| Live demo website | [web/README.md](web/README.md) — run `python3 web/server.py`, open <http://localhost:8000> |
+| Break / recover demo | [docs/BREAK_FIX_DEMO.md](docs/BREAK_FIX_DEMO.md) — run `bash run.sh fault` |
+| Complete project guide (Arabic) | [docs/GUIDE_AR.md](docs/GUIDE_AR.md) |
 
 ## Table of Contents
 
@@ -100,7 +104,9 @@ anything to them.
 | Reproducibility | Deterministic hash-based 80/20 train/test split with `seed=42` in both implementations |
 | Correctness testing | Automated comparison of serial vs. Spark RMSE and cold-start behaviour (`tests/test_correctness.py`) |
 | Benchmarking | Automated 1/2/4/6-worker scaling study, 3 repetitions each, with speedup chart generation |
-| One-command setup | Docker Compose cluster with `run.sh` / `Makefile` wrappers for run, test, and benchmark |
+| One-command setup | Docker Compose cluster with `run.sh` / `Makefile` wrappers for run, test, benchmark, web, and fault demo |
+| Live demo website | Bilingual (EN/AR) interactive site; with the local backend every tab runs real commands and streams terminal output live (`web/`) |
+| Fault tolerance demo | Kill a Spark worker mid-training and watch Spark retry its tasks and finish with unchanged RMSE (`scripts/fault_injection_demo.sh`) |
 
 ## Architecture
 
@@ -200,6 +206,8 @@ make up WORKERS=2   # build and start the cluster
 make run            # serial baseline + Spark ALS on the sample data
 make test           # correctness test
 make bench          # full 1/2/4/6-worker benchmark on MovieLens 1M
+make web            # live demo website at http://localhost:8000
+make fault          # kill-a-worker fault-tolerance demo
 make down           # stop the cluster
 ```
 
@@ -244,6 +252,34 @@ bash run.sh bench
 > training 3 times at each size on MovieLens 1M (downloading it first if
 > needed). It overwrites `benchmarks/results.csv` and `docs/speedup.png`,
 > and takes considerably longer than the demo.
+
+**Live demo website (whole site live)**
+
+```bash
+python3 web/server.py     # or: bash run.sh web
+```
+
+Open <http://localhost:8000>. With the local backend running, every tab
+executes real commands on this machine and streams the terminal output
+into the page: **Train live model** trains Spark ALS on MovieLens 1M and
+the recommendations/explore/try-it-yourself views switch to that model's
+factors; **Performance** runs live 1/2/4/6-worker and serial training and
+accumulates the measured times/RMSE; **Fault Tolerance** kills a worker
+mid-training and recovers it. The backend binds to `127.0.0.1` only and
+runs fixed whitelisted commands. Opening `web/index.html` as a file
+instead gives a clearly labeled recorded/simulation fallback.
+Details: [web/README.md](web/README.md).
+
+**Fault-tolerance demo (break → recover → verify)**
+
+```bash
+bash run.sh fault
+```
+
+Trains ALS on MovieLens 1M with 4 workers, kills one worker container
+mid-training, watches Spark retry its tasks on the survivors, restarts
+the worker, and verifies the job completes with RMSE 0.889161 unchanged.
+Full explanation: [docs/BREAK_FIX_DEMO.md](docs/BREAK_FIX_DEMO.md).
 
 ### Command-Line Options
 
@@ -391,8 +427,20 @@ scx61-cinesync-movie-recommender/
 │   └── sample/                # Small committed dataset for demo/tests
 ├── docs/
 │   ├── architecture.png       # System architecture diagram
+│   ├── BREAK_FIX_DEMO.md      # Kill-a-worker fault-tolerance demo guide
+│   ├── DEMO_SCRIPT_AR.md      # Arabic presentation/demo-video script
+│   ├── GUIDE_AR.md            # Complete Arabic project guide
 │   ├── FAILURE_LOG.md         # Incident analysis and fix
 │   └── speedup.png            # Speedup vs. workers chart
+├── scripts/
+│   └── fault_injection_demo.sh # Break -> recover -> verify, one command
+├── web/
+│   ├── index.html             # Bilingual interactive demo website
+│   ├── server.py              # Local backend: whole site runs live
+│   ├── live_recommend.py      # Live Spark ALS training + data export
+│   ├── data.json / data.js    # Embedded demo data (fallback)
+│   ├── generate_data.py       # Regenerate embedded demo data
+│   └── screens/               # Website screenshots
 ├── src/
 │   ├── distributed/
 │   │   └── als_spark.py       # Spark ALS + CrossValidator + cold-start fallback
@@ -403,7 +451,7 @@ scx61-cinesync-movie-recommender/
 ├── CONTRIBUTIONS.md           # Per-member ownership and contribution shares
 ├── docker-compose.yml         # Spark master + scalable workers
 ├── Dockerfile                 # Python, OpenJDK 17, and PySpark image
-├── Makefile                   # up / run / test / bench / down targets
+├── Makefile                   # up / run / test / bench / web / fault / down
 ├── requirements.txt           # Pinned Python dependencies
 └── run.sh                     # Cluster lifecycle and demo commands
 ```
